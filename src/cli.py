@@ -1,7 +1,28 @@
+import asyncio
+
 from src.inbox.core import InboxApp
 from src.sources.json import JSONTaskSource
 from src.sources.stdin import StdinTaskSource
 from src.inbox.queue import TaskQueue
+
+from src.inbox.executor import AsyncExecutor
+from src.handlers.print_handler import PrintHandler
+from src.handlers.save_handle import SaveHandler
+
+
+async def run_executor(queue):
+    """
+    асинхронный запуск обработки задач
+    """
+    handlers = [
+        PrintHandler(),
+        SaveHandler()
+    ]
+
+    # Используем асинхронный контекстный менеджер
+    async with AsyncExecutor(handlers, workers=3) as executor:
+        await executor.load_tasks(queue)
+        await executor.run()
 
 
 def main():
@@ -44,6 +65,8 @@ def main():
         print("1 - показать всё (общий список)")
         print("2 - фильтр: только новые")
         print("3 - фильтр: приоритет (ввод числа)")
+        print("4 - показать ready задачи") # (лаба 4)
+        print("5 - запустить асинхронную обработку") # (лаба 4)
         print("0 - выход")
 
         user_choice = input("> ")
@@ -63,6 +86,15 @@ def main():
                     print(task)
             except ValueError:
                 print("ошибка: введите число!")
+
+        elif user_choice == "4":
+            # Использование твоего генератора ready_tasks
+            for task in queue.ready_tasks():
+                print(task)
+
+        elif user_choice == "5":
+            # Точка входа в асинхронный код
+            asyncio.run(run_executor(queue))
 
         elif user_choice == "0":
             break
